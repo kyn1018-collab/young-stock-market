@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Portfolio Dashboard</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- CSS -->
+    <style>
+        :root {
+            /* Branding colors */
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --bg-color: #F8FAFC;
+            --surface: #FFFFFF;
+            --border: #E2E8F0;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+            
+            /* Required Theme Colors */
+            --cat-a-bg: #F8A1A1;
+            --cat-a-tint: #FFF4F4;
+            --cat-b-bg: #D0E1F9;
+            --cat-b-tint: #F4F8FE;
+
+            /* KRX Standards */
+            --profit: #EF4444; /* Red */
+            --loss: #3B82F6; /* Blue */
+
+            /* Fonts */
+            --font-heading: 'Outfit', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            
+            /* Dimensions */
+            --col-1-width: 140px;
+            --col-2-width: 220px;
+            --col-month-width: 280px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: linear-gradient(135deg, #F0F4F8 0%, #E2E8F0 100%);
+            min-height: 100vh;
+            color: var(--text-main);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .app-header {
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-title {
+            font-family: var(--font-heading);
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #1E293B, #334155);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .dashboard-wrapper {
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.1), 
+                        inset 0 1px 0 rgba(255,255,255,1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.4);
+            overflow: auto;
+            max-height: calc(100vh - 120px);
+            position: relative;
+        }
+
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: max-content;
+            text-align: left;
+        }
+
+        th, td {
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            padding: 1rem 1.2rem;
+            vertical-align: middle;
+            background: var(--surface);
+        }
+
+        /* Theming for cells */
+        .row-a th, .row-a td { background: var(--cat-a-tint); }
+        .row-b th, .row-b td { background: var(--cat-b-tint); }
+
+        tbody tr:hover td:not(.sticky-col-1) {
+            filter: brightness(0.97);
+            transition: all 0.2s;
+        }
+
+        /* Sticky configs */
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            font-family: var(--font-heading);
+            font-weight: 600;
+            color: var(--text-main);
+            box-shadow: inset 0 -1px 0 var(--border);
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .sticky-col-1 {
+            position: sticky;
+            left: 0;
+            width: var(--col-1-width);
+            min-width: var(--col-1-width);
+            z-index: 10;
+            font-family: var(--font-heading);
+            font-weight: 800;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .sticky-col-2 {
+            position: sticky;
+            left: var(--col-1-width);
+            width: var(--col-2-width);
+            min-width: var(--col-2-width);
+            z-index: 10;
+            font-weight: 600;
+            color: var(--text-main);
+            box-shadow: inset -1px 0 0 var(--border); /* Visual separator */
+        }
+
+        thead .sticky-col-1, thead .sticky-col-2 {
+            z-index: 30; /* Overlap for top left corner */
+        }
+
+        /* Specific Cell Styles */
+        .category-a-label {
+            background-color: var(--cat-a-bg) !important;
+            color: #551A1A;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            letter-spacing: 5px;
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .category-b-label {
+            background-color: var(--cat-b-bg) !important;
+            color: #102A4A;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            letter-spacing: 5px;
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        /* Value styling */
+        .value-large {
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-align: right;
+            font-family: var(--font-body);
+        }
+
+        .profit-text { color: var(--profit); }
+        .loss-text { color: var(--loss); }
+
+        /* Stock Form Card */
+        .month-cell {
+            width: var(--col-month-width);
+            min-width: var(--col-month-width);
+            align-items: flex-start;
+            vertical-align: top;
+        }
+
+        .transaction-card {
+            background: #FFFFFF;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .input-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+        
+        .input-group label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .input-group input, .input-group select {
+            width: 120px;
+            padding: 0.4rem 0.6rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            text-align: right;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-group select {
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+
+        .input-group.highlight label {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 0.5rem;
+            border-top: 1px dashed var(--border);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        /* Buttons */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-family: var(--font-heading);
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-outline:hover {
+            background: rgba(37, 99, 235, 0.05);
+        }
+        .btn-danger {
+            background: transparent;
+            color: var(--profit);
+            padding: 0.3rem 0.6rem;
+            font-size: 0.8rem;
+            border: 1px solid var(--profit);
+        }
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        /* Scrollbar styles for gorgeous UI */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.3);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.5);
+        }
+
+        .stock-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .stock-ticker {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: var(--border);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            display: inline-block;
+            width: max-content;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        function App() {
+            // Configuration
+            const [months, setMonths] = useState(['23.12', '24.01', '24.02', '24.03', '24.04', '24.05', '24.06']);
+            
+            // State
+            const [stocks, setStocks] = useState([
+                {
+                    id: 1,
+                    name: '삼성전자',
+                    ticker: '005930',
+                    history: {
+                        '23.12': { type: 'BUY', qty: 50, price: 72000, currentPrice: 78500 },
+                        '24.01': { type: 'NONE', qty: 0, price: 0, currentPrice: 72700 },
+                        '24.02': { type: 'BUY', qty: 20, price: 71000, currentPrice: 73400 },
+                    }
+                },
+                {
+                    id: 2,
+                    name: 'Apple',
+                    ticker: 'AAPL',
+                    history: {
+                        '23.12': { type: 'BUY', qty: 10, price: 250000, currentPrice: 260000 },
+                        '24.01': { type: 'BUY', qty: 5, price: 245000, currentPrice: 255000 },
+                    }
+                }
+            ]);
+
+            // Handlers
+            const addMonth = () => {
+                const newMonth = prompt("추가할 날짜를 입력하세요 (예: 24.08)");
+                if (newMonth) {
+                    if (months.includes(newMonth)) return alert('이미 존재하는 날짜입니다.');
+                    setMonths([...months, newMonth]);
+                }
+            };
+
+            const editMonth = (oldMonth) => {
+                const newMonth = prompt("날짜를 수정하세요", oldMonth);
+                if (newMonth && newMonth !== oldMonth) {
+                   if(months.includes(newMonth)) return alert('이미 존재하는 날짜입니다.');
+                   setMonths(months.map(m => m === oldMonth ? newMonth : m));
+                   setStocks(stocks.map(stock => {
+                        const newHistory = { ...stock.history };
+                        if (newHistory[oldMonth]) {
+                            newHistory[newMonth] = newHistory[oldMonth];
+                            delete newHistory[oldMonth];
+                        }
+                        return { ...stock, history: newHistory };
+                   }));
+                }
+            };
+
+            const removeMonth = (monthToDelete) => {
+                if (confirm(`'${monthToDelete}' 기록을 정말 삭제하시겠습니까?\n해당 기간의 모든 거래 데이터도 함께 지워집니다.`)) {
+                    setMonths(months.filter(m => m !== monthToDelete));
+                    setStocks(stocks.map(stock => {
+                        const newHistory = { ...stock.history };
+                        delete newHistory[monthToDelete];
+                        return { ...stock, history: newHistory };
+                    }));
+                }
+            };
+
+            const addStock = () => {
+                const name = prompt("종목명을 입력하세요 (예: 삼성전자)");
+                if (!name) return;
+                const ticker = prompt("티커명을 입력하세요 (예: 005930)");
+                
+                const newStock = {
+                    id: Date.now(),
+                    name,
+                    ticker: ticker || 'N/A',
+                    history: {}
+                };
+                setStocks([...stocks, newStock]);
+            };
+
+            const removeStock = (id) => {
+                if (confirm("정말 삭제하시겠습니까?")) {
+                    setStocks(stocks.filter(s => s.id !== id));
+                }
+            };
+
+            const updateStockData = (stockId, month, field, value) => {
+                setStocks(stocks.map(stock => {
+                    if (stock.id !== stockId) return stock;
+                    
+                    const history = { ...stock.history };
+                    if (!history[month]) history[month] = { type: 'NONE', qty: 0, price: 0, currentPrice: 0 };
+                    
+                    history[month] = { ...history[month], [field]: value };
+                    
+                    return { ...stock, history };
+                }));
+            };
+
+            // Calculations per Month
+            const portfolioData = useMemo(() => {
+                const dataByMonth = {};
+                
+                months.forEach((m, mIdx) => {
+                    let pmTotalInvested = 0;
+                    let pmEvalAmt = 0;
+
+                    stocks.forEach(stock => {
+                        let totalQty = 0;
+                        let invested = 0;
+
+                        // Calculate commutative until this month
+                        for (let i = 0; i <= mIdx; i++) {
+                            const mm = months[i];
+                            const d = stock.history[mm];
+                            if (d) {
+                                if (d.type === 'BUY') {
+                                    invested += (d.qty || 0) * (d.price || 0);
+                                    totalQty += (d.qty || 0);
+                                } else if (d.type === 'SELL') {
+                                    const avgCost = totalQty > 0 ? (invested / totalQty) : 0;
+                                    const sellQty = d.qty || 0;
+                                    totalQty -= sellQty;
+                                    invested -= (avgCost * sellQty);
+                                }
+                            }
+                        }
+
+                        // Current Price is either this month's input OR the latest available
+                        let currentPrice = 0;
+                        for (let i = mIdx; i >= 0; i--) {
+                           if (stock.history[months[i]]?.currentPrice) {
+                               currentPrice = stock.history[months[i]].currentPrice;
+                               break;
+                           }
+                        }
+
+                        pmTotalInvested += invested;
+                        pmEvalAmt += (totalQty * currentPrice);
+                    });
+
+                    const pmGain = pmEvalAmt - pmTotalInvested;
+                    const pmYield = pmTotalInvested > 0 ? (pmGain / pmTotalInvested) * 100 : 0;
+
+                    dataByMonth[m] = { invested: pmTotalInvested, eval: pmEvalAmt, gain: pmGain, yield: pmYield };
+                });
+                
+                return dataByMonth;
+            }, [stocks, months]);
+
+
+            // Helpers
+            const formatMoney = (val) => new Intl.NumberFormat('ko-KR').format(Math.round(val || 0));
+            const formatColor = (val) => {
+                if (val > 0) return 'profit-text';
+                if (val < 0) return 'loss-text';
+                return '';
+            };
+            const formatArrow = (val) => {
+                if (val > 0) return '▲ ';
+                if (val < 0) return '▼ ';
+                return '';
+            };
+
+            return (
+                <main>
+                    <div className="app-header">
+                        <h1 className="app-title">Portfolio Dashboard</h1>
+                        <div>
+                            <button className="btn btn-outline" onClick={addMonth} style={{marginRight: '1rem'}}>+ 월 추가</button>
+                            <button className="btn" onClick={addStock}>+ 종목 추가</button>
+                        </div>
+                    </div>
+
+                    <div className="dashboard-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th className="sticky-col-1">분류</th>
+                                    <th className="sticky-col-2">항목</th>
+                                    {months.map(m => (
+                                        <th key={m}>
+                                            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem'}}>
+                                                <span onClick={() => editMonth(m)} style={{cursor: 'pointer'}} title="클릭하여 날짜 수정">
+                                                    {m} <span style={{fontSize:'0.8rem', opacity:0.5}}>✎</span>
+                                                </span>
+                                                <span onClick={() => removeMonth(m)} style={{cursor: 'pointer', color: 'var(--profit)', fontWeight: 'bold'}} title="이 기간 삭제">
+                                                    ✕
+                                                </span>
+                                            </div>
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {/* 그룹 A */}
+                                <tr className="row-a">
+                                    <td rowSpan={4} className="sticky-col-1 category-a-label">A. 총 포트폴리오 수익</td>
+                                    <td className="sticky-col-2">총 투자 금액</td>
+                                    {months.map(m => (
+                                        <td key={m} className="value-large">₩ {formatMoney(portfolioData[m].invested)}</td>
+                                    ))}
+                                </tr>
+                                <tr className="row-a">
+                                    <td className="sticky-col-2">현재 평가 총액</td>
+                                    {months.map(m => (
+                                        <td key={m} className="value-large">₩ {formatMoney(portfolioData[m].eval)}</td>
+                                    ))}
+                                </tr>
+                                <tr className="row-a">
+                                    <td className="sticky-col-2">총 수익금</td>
+                                    {months.map(m => {
+                                        const v = portfolioData[m].gain;
+                                        return (
+                                            <td key={m} className={`value-large ${formatColor(v)}`}>
+                                                {formatArrow(v)}₩ {formatMoney(Math.abs(v))}
+                                            </td>
+                                        );
+                                    })}
+                                </tr>
+                                <tr className="row-a">
+                                    <td className="sticky-col-2">총 수익률</td>
+                                    {months.map(m => {
+                                        const v = portfolioData[m].yield;
+                                        return (
+                                            <td key={m} className={`value-large ${formatColor(v)}`}>
+                                                {formatArrow(v)}{Math.abs(v).toFixed(2)}%
+                                            </td>
+                                        );
+                                    })}
+                                </tr>
+
+                                {/* 그룹 B */}
+                                {stocks.map((stock, i) => (
+                                    <tr key={stock.id} className="row-b">
+                                        {i === 0 && (
+                                            <td rowSpan={stocks.length} className="sticky-col-1 category-b-label">B. 매수/매도 내역</td>
+                                        )}
+                                        <td className="sticky-col-2">
+                                            <div className="stock-meta">
+                                                <div style={{fontWeight: 700, fontSize: '1.1rem'}}>{stock.name}</div>
+                                                <div className="stock-ticker">{stock.ticker}</div>
+                                                <button className="btn-danger" onClick={() => removeStock(stock.id)}>삭제</button>
+                                            </div>
+                                        </td>
+                                        {months.map(m => {
+                                            const v = stock.history[m] || { type: 'NONE', qty: '', price: '', currentPrice: '' };
+                                            return (
+                                                <td key={m} className="month-cell">
+                                                    <div className="transaction-card">
+                                                        <div className="input-group">
+                                                            <label>거래 유형</label>
+                                                            <select value={v.type} onChange={e => updateStockData(stock.id, m, 'type', e.target.value)}>
+                                                                <option value="NONE">없음</option>
+                                                                <option value="BUY">매수</option>
+                                                                <option value="SELL">매도</option>
+                                                            </select>
+                                                        </div>
+                                                        {v.type !== 'NONE' && (
+                                                            <>
+                                                                <div className="input-group">
+                                                                    <label>수량</label>
+                                                                    <input type="number" placeholder="0" value={v.qty} onChange={e => updateStockData(stock.id, m, 'qty', Number(e.target.value) || 0)} />
+                                                                </div>
+                                                                <div className="input-group">
+                                                                    <label>단가 (₩)</label>
+                                                                    <input type="number" placeholder="0" value={v.price} onChange={e => updateStockData(stock.id, m, 'price', Number(e.target.value) || 0)} />
+                                                                </div>
+                                                                <div className="result-row">
+                                                                    <span style={{color: 'var(--text-muted)'}}>거래 총액</span>
+                                                                    <span>₩ {formatMoney((v.qty || 0) * (v.price || 0))}</span>
+                                                                </div>
+                                                            </>
+                                                        )}
+                                                        <div className="input-group highlight" style={{marginTop: '0.5rem'}}>
+                                                            <label>월말 현재가</label>
+                                                            <input type="number" placeholder="0" value={v.currentPrice} onChange={e => updateStockData(stock.id, m, 'currentPrice', Number(e.target.value) || 0)} />
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            );
+                                        })}
+                                    </tr>
+                                ))}
+                                {stocks.length === 0 && (
+                                    <tr className="row-b">
+                                        <td className="sticky-col-1 category-b-label">B. 매수/매도 내역</td>
+                                        <td className="sticky-col-2">데이터가 없습니다.</td>
+                                        <td colSpan={months.length}></td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </main>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
